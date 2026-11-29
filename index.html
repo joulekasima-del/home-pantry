@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Pantry</title>
+<meta name="theme-color" content="#2f7d4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root {
+    --bg: #f6f5f1; --card: #ffffff; --ink: #1d2320; --muted: #6b736e; --line: #e4e2db;
+    --accent: #2f7d4f; --accent-ink: #ffffff; --warn: #c2571a; --warn-bg: #fdf0e7; --ok-bg: #eaf4ee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141816; --card: #1d2320; --ink: #eef1ef; --muted: #9aa39e; --line: #2c3430;
+      --accent: #5fbf86; --accent-ink: #0d1a12; --warn: #f0965c; --warn-bg: #33241a; --ok-bg: #1a2c21;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 0; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 22px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  h1 .sync { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--muted); }
+  nav { display: flex; gap: 4px; }
+  nav button { flex: 1; border: 0; background: none; color: var(--muted); padding: 10px 4px 12px;
+    font: inherit; font-weight: 600; border-bottom: 3px solid transparent; cursor: pointer; }
+  nav button.on { color: var(--accent); border-color: var(--accent); }
+  nav button { white-space: nowrap; font-size: 15px; }
+  nav button[data-tab="settings"] { flex: 0 0 44px; }
+  nav .badge:empty { display: none; }
+  nav .badge { background: var(--warn); color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 16px 120px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .grow { flex: 1; min-width: 0; }
+  .name { font-weight: 600; font-size: 17px; overflow-wrap: anywhere; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .low { border-color: var(--warn); background: var(--warn-bg); }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--ok-bg); color: var(--accent); margin-right: 4px; }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .qty { display: flex; align-items: center; gap: 6px; }
+  .qty b { min-width: 28px; text-align: center; font-size: 18px; }
+  button.round { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg);
+    color: var(--ink); font-size: 20px; cursor: pointer; }
+  .btn { border: 0; border-radius: 10px; padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); }
+  .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+  .btn.small { padding: 6px 10px; font-size: 14px; }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--line); }
+  .fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 60px; height: 60px;
+    border-radius: 50%; font-size: 30px; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  input, select, textarea { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .toolbar input, .toolbar select { flex: 1; min-width: 120px; width: auto; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .total { font-size: 15px; color: var(--muted); margin: 4px 0 12px; }
+  .total b { color: var(--ink); font-size: 18px; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  dialog { border: 0; border-radius: 16px; padding: 18px; width: min(460px, calc(100vw - 32px));
+    background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  dialog h2 { margin: 0 0 6px; font-size: 19px; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .shopgroup { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 6px; }
+  .answer { white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .hidden { display: none !important; }
+  details summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .hint { font-size: 13px; color: var(--muted); }
+  #toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--bg);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧺 Home Pantry <span class="sync" id="syncStatus"></span></h1>
+  <nav>
+    <button data-tab="list" class="on">Shopping <span class="badge" id="needCount"></span></button>
+    <button data-tab="home">At home</button>
+    <button data-tab="ai">Ask Claude</button>
+    <button data-tab="settings" aria-label="Settings">⚙︎</button>
+  </nav>
+</header>
+
+<main>
+  <!-- SHOPPING LIST -->
+  <section id="tab-list">
+    <div class="toolbar">
+      <select id="shopFilter"><option value="">All shops</option></select>
+    </div>
+    <div class="total" id="listTotal"></div>
+    <div id="listItems"></div>
+  </section>
+
+  <!-- AT HOME / INVENTORY -->
+  <section id="tab-home" class="hidden">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Search items…">
+    </div>
+    <div id="homeItems"></div>
+  </section>
+
+  <!-- ASK CLAUDE -->
+  <section id="tab-ai" class="hidden">
+    <div class="card">
+      <div class="hint" id="aiKeyHint"></div>
+      <div class="chips">
+        <button class="btn ghost small" data-q="What should I buy this week? Group it by shop and give an estimated total.">🛒 What to buy</button>
+        <button class="btn ghost small" data-q="Suggest 3 simple meals I can cook using mostly what is at home right now.">🍳 Meal ideas</button>
+        <button class="btn ghost small" data-q="Look at my prices and shops. Where could I save money?">💰 Save money</button>
+        <button class="btn ghost small" data-q="Based on how often I buy things, which 'keep at least' numbers should I change?">📈 Tune my stock</button>
+      </div>
+      <textarea id="aiInput" rows="3" placeholder="Ask anything about your groceries…"></textarea>
+      <div class="actions"><button class="btn" id="aiSend">Ask</button></div>
+    </div>
+    <div class="card hidden" id="aiOut"><div class="answer" id="aiAnswer"></div></div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <details open>
+        <summary>🤖 Connect Claude</summary>
+        <p class="hint">Paste an API key from console.anthropic.com. It is saved only on this device and sent only to Anthropic.
+          Use a key with a low spending limit, since anyone using this phone can use it.</p>
+        <label for="apiKey">Anthropic API key</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
+      </details>
+    </div>
+    <div class="card">
+      <details open>
+        <summary>👪 Share with the household (GitHub sync)</summary>
+        <p class="hint">Your list is saved in a private GitHub Gist so every phone in the house sees the same list.
+          Create a token at github.com → Settings → Developer settings → Fine-grained tokens, with only the
+          <b>Gists: read and write</b> permission. Put the same token and Gist ID on each phone.</p>
+        <label for="ghToken">GitHub token</label>
+        <input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_…">
+        <label for="gistId">Gist ID (leave empty to create a new one)</label>
+        <input id="gistId" autocomplete="off" placeholder="e.g. 3f2a…">
+        <div class="actions"><button class="btn" id="syncNow">Sync now</button></div>
+      </details>
+    </div>
+    <div class="card">
+      <label for="currency" style="margin-top:0">Currency symbol</label>
+      <input id="currency" placeholder="e.g. ฿, $, €" maxlength="4">
+    </div>
+    <div class="card">
+      <details>
+        <summary>💾 Backup</summary>
+        <div class="actions" style="justify-content:flex-start">
+          <button class="btn ghost" id="exportBtn">Export file</button>
+          <label class="btn ghost" style="margin:0;color:var(--accent)">Import file<input type="file" id="importFile" accept=".json" class="hidden"></label>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<button class="btn fab" id="addBtn" aria-label="Add item">+</button>
+<div id="toast"></div>
+
+<!-- Add / edit item -->
+<dialog id="itemDlg">
+  <form method="dialog" id="itemForm">
+    <h2 id="itemDlgTitle">New item</h2>
+    <label for="fName">Item name</label>
+    <input id="fName" required placeholder="e.g. Rice 5kg" list="nameList">
+    <div class="grid2">
+      <div><label for="fPrice">Price (each)</label><input id="fPrice" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00"></div>
+      <div><label for="fShop">Shop (optional)</label><input id="fShop" list="shopList" placeholder="e.g. Big C"></div>
+    </div>
+    <div class="grid2">
+      <div><label for="fQty">How many at home</label><input id="fQty" type="number" min="0" step="1" inputmode="numeric" value="0"></div>
+      <div><label for="fMin">Keep at least</label><input id="fMin" type="number" min="0" step="1" inputmode="numeric" value="1"></div>
+    </div>
+    <label for="fUnit">Unit (optional)</label>
+    <input id="fUnit" placeholder="e.g. pack, bottle, kg">
+    <p class="hint">When “at home” drops below “keep at least”, the item goes on the shopping list automatically.</p>
+    <div class="actions">
+      <button type="button" class="btn danger hidden" id="fDelete">Delete</button>
+      <button type="button" class="btn ghost" value="cancel" id="fCancel">Cancel</button>
+      <button class="btn" value="save" id="fSave">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Bought -->
+<dialog id="buyDlg">
+  <form method="dialog" id="buyForm">
+    <h2 id="buyTitle">Bought</h2>
+    <div class="grid2">
+      <div><label for="bQty">How many did you buy?</label><input id="bQty" type="number" min="1" step="1" inputmode="numeric"></div>
+      <div><label for="bPrice">Price each</label><input id="bPrice" type="number" step="0.01" min="0" inputmode="decimal"></div>
+    </div>
+    <label for="bShop">Shop</label>
+    <input id="bShop" list="shopList">
+    <div class="actions">
+      <button type="button" class="btn ghost" id="bCancel">Cancel</button>
+      <button class="btn">Add to home</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="shopList"></datalist>
+<datalist id="nameList"></datalist>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
