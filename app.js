@@ -46,6 +46,25 @@ function money(n) {
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+// Each shop keeps the same colour for good. New shops get the next colour not yet used.
+const SHOP_COLORS = 8;
+let shopColors = load("pantry.shopColors.v1", {});
+function shopClass(name) {
+  if (!name) return "snone";
+  const key = name.trim().toLowerCase();
+  if (!(key in shopColors)) {
+    const used = Object.values(shopColors);
+    let idx = [...Array(SHOP_COLORS).keys()].find((n) => !used.includes(n));
+    if (idx === undefined) idx = used.length % SHOP_COLORS;
+    shopColors[key] = idx;
+    save("pantry.shopColors.v1", shopColors);
+  }
+  return "s" + shopColors[key];
+}
+function shopTag(name) {
+  return `<span class="shop ${shopClass(name)}">${esc(name || "Any shop")}</span>`;
+}
+
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200);
@@ -89,11 +108,13 @@ function renderList(need, shop) {
 
   // group by shop
   const groups = {};
-  for (const i of rows) (groups[i.shop || "Any shop"] ||= []).push(i);
-  $("listItems").innerHTML = Object.keys(groups).sort().map((g) =>
-    `<div class="shopgroup">${esc(g)}</div>` +
+  for (const i of rows) (groups[i.shop || ""] ||= []).push(i);
+  // named shops A–Z, "Any shop" last
+  const order = Object.keys(groups).sort((a, b) => (!a) - (!b) || a.localeCompare(b));
+  $("listItems").innerHTML = order.map((g) =>
+    `<div class="shopgroup">${shopTag(g)}</div>` +
     groups[g].sort((a, b) => a.name.localeCompare(b.name)).map((i) => `
-      <div class="card row">
+      <div class="card row tinted ${shopClass(g)}">
         <div class="grow">
           <div class="name">${esc(i.name)}</div>
           <div class="meta">Buy ${howManyToBuy(i)}${i.unit ? " " + esc(i.unit) : ""}
@@ -121,7 +142,7 @@ function renderHome(all) {
           <div class="name">${esc(i.name)}</div>
           <div class="meta">
             ${needsBuying(i) ? `<span class="pill warn">${i.onList && i.qty >= i.min ? "on list" : "running low"}</span>` : `<span class="pill">ok</span>`}
-            ${i.price ? money(i.price) : ""}${i.shop ? " · " + esc(i.shop) : ""} · keep ${i.min}
+            ${i.price ? money(i.price) + " · " : ""}keep ${i.min} ${i.shop ? shopTag(i.shop) : ""}
           </div>
         </div>
         <div class="qty">

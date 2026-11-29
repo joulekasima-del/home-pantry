@@ -69,7 +69,35 @@
   dialog::backdrop { background: rgba(0,0,0,.4); }
   dialog h2 { margin: 0 0 6px; font-size: 19px; }
   .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
-  .shopgroup { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 6px; }
+  /* Shop tags: each shop gets its own colour (same shop = same colour everywhere).
+     Light mode: soft tint + dark text. Dark mode: deep tint + bright text. All pass WCAG AA contrast. */
+  .shop { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700;
+    padding: 3px 10px; border-radius: 999px; background: var(--sb); color: var(--sf);
+    border: 1.5px solid var(--sl); white-space: nowrap; }
+  .shop::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--sl); }
+  .s0 { --sb: #e3efff; --sf: #0b3d91; --sl: #2f6fd6; }  /* blue */
+  .s1 { --sb: #ffe9dc; --sf: #8a2c00; --sl: #e0611a; }  /* orange */
+  .s2 { --sb: #f3e5ff; --sf: #5a1a8c; --sl: #9a4fd6; }  /* purple */
+  .s3 { --sb: #dcf5ea; --sf: #0a5b3a; --sl: #1f9a66; }  /* green */
+  .s4 { --sb: #ffe3ec; --sf: #8c1239; --sl: #d63a6c; }  /* pink */
+  .s5 { --sb: #fff4c7; --sf: #6b4a00; --sl: #c79a00; }  /* yellow */
+  .s6 { --sb: #d9f3f7; --sf: #0a5563; --sl: #1aa0b8; }  /* teal */
+  .s7 { --sb: #ece6dc; --sf: #4d3a1f; --sl: #8f6b3a; }  /* brown */
+  .snone { --sb: transparent; --sf: var(--muted); --sl: var(--line); font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    .s0 { --sb: #16294a; --sf: #a9c9ff; --sl: #5b93f0; }
+    .s1 { --sb: #3d2112; --sf: #ffc19c; --sl: #f0864a; }
+    .s2 { --sb: #2e1a45; --sf: #dcb8ff; --sl: #b07ee8; }
+    .s3 { --sb: #12321f; --sf: #9de6c2; --sl: #3fbf86; }
+    .s4 { --sb: #3d1424; --sf: #ffb0c8; --sl: #ec6b95; }
+    .s5 { --sb: #382c08; --sf: #ffe08a; --sl: #e0b52e; }
+    .s6 { --sb: #0f3138; --sf: #9fe6f2; --sl: #3cc0d6; }
+    .s7 { --sb: #332a1d; --sf: #e6d2b0; --sl: #b8946a; }
+  }
+  .shopgroup { margin: 18px 0 8px; }
+  .shopgroup .shop { font-size: 16px; padding: 5px 14px; }
+  .card.tinted { border-left: 6px solid var(--sl); }
+  .meta .shop { font-size: 13px; padding: 1px 8px; margin-left: 2px; }
   .answer { white-space: pre-wrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
   .hidden { display: none !important; }

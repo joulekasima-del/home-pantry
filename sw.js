@@ -1,6 +1,6 @@
 // Offline support: the app opens instantly from the phone's cache (even with no internet),
 // and quietly downloads any newer version in the background for next time.
-const CACHE = "pantry-v2";
+const CACHE = "pantry-v3";
 const SHELL = ["./", "index.html", "app.js", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", (e) => {
