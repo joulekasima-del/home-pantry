@@ -47,19 +47,48 @@ function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 // Each shop keeps the same colour for good. New shops get the next colour not yet used.
+// The colour list is shared through household sync, so every phone shows the same colours.
+// Format: { "lotus": { i: 0, at: 1764400000000 } }  (i = colour number, at = when it was first given)
 const SHOP_COLORS = 8;
-let shopColors = load("pantry.shopColors.v1", {});
+const COLORS_KEY = "pantry.shopColors.v1";
+let shopColors = normalizeColors(load(COLORS_KEY, {}));
+
+function normalizeColors(map) {
+  const out = {};
+  for (const [k, v] of Object.entries(map || {})) out[k] = typeof v === "number" ? { i: v, at: 0 } : v;
+  return out;
+}
+function nextFreeColor(used) {
+  const free = [...Array(SHOP_COLORS).keys()].find((n) => !used.includes(n));
+  return free ?? used.length % SHOP_COLORS;
+}
+// Combine two phones' colour lists. The earliest choice for a shop wins; if two shops ended up
+// with the same colour (picked offline on different phones), the newer shop moves to a free colour.
+// Every phone applies the same rule, so they all end up with the same result.
+function mergeColors(a, b) {
+  const all = { ...normalizeColors(a) };
+  for (const [k, v] of Object.entries(normalizeColors(b))) {
+    const mine = all[k];
+    if (!mine || v.at < mine.at || (v.at === mine.at && v.i < mine.i)) all[k] = v;
+  }
+  const out = {}, used = [];
+  const order = Object.entries(all).sort(([ka, a], [kb, b]) => a.at - b.at || ka.localeCompare(kb));
+  for (const [k, v] of order) {
+    const i = used.includes(v.i) && used.length < SHOP_COLORS ? nextFreeColor(used) : v.i;
+    out[k] = { i, at: v.at };
+    used.push(i);
+  }
+  return out;
+}
+
 function shopClass(name) {
   if (!name) return "snone";
   const key = name.trim().toLowerCase();
   if (!(key in shopColors)) {
-    const used = Object.values(shopColors);
-    let idx = [...Array(SHOP_COLORS).keys()].find((n) => !used.includes(n));
-    if (idx === undefined) idx = used.length % SHOP_COLORS;
-    shopColors[key] = idx;
-    save("pantry.shopColors.v1", shopColors);
+    shopColors[key] = { i: nextFreeColor(Object.values(shopColors).map((v) => v.i)), at: now() };
+    save(COLORS_KEY, shopColors);
   }
-  return "s" + shopColors[key];
+  return "s" + shopColors[key].i;
 }
 function shopTag(name) {
   return `<span class="shop ${shopClass(name)}">${esc(name || "Any shop")}</span>`;
@@ -261,7 +290,7 @@ for (const [id, key] of [["apiKey", "apiKey"], ["ghToken", "ghToken"], ["gistId"
 }
 
 $("exportBtn").onclick = () => {
-  const blob = new Blob([JSON.stringify({ items }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ items, shopColors }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `home-pantry-${new Date().toISOString().slice(0, 10)}.json`;
@@ -272,6 +301,8 @@ $("importFile").onchange = async (e) => {
   try {
     const data = JSON.parse(await f.text());
     items = merge(items, data.items || []);
+    shopColors = mergeColors(shopColors, data.shopColors);
+    save(COLORS_KEY, shopColors);
     persist();
     toast("Imported");
   } catch { toast("That file could not be read"); }
@@ -317,15 +348,17 @@ async function syncNow() {
     if (settings.gistId) {
       const gist = await gh(`/gists/${settings.gistId}`);
       const file = gist.files?.[GIST_FILE];
-      let remote = [];
+      let remote = {};
       if (file) {
         const text = file.truncated ? await (await fetch(file.raw_url)).text() : file.content;
-        remote = JSON.parse(text || "{}").items || [];
+        remote = JSON.parse(text || "{}");
       }
-      items = merge(items, remote);
+      items = merge(items, remote.items || []);
+      shopColors = mergeColors(shopColors, remote.shopColors);
+      save(COLORS_KEY, shopColors);
       await gh(`/gists/${settings.gistId}`, {
         method: "PATCH",
-        body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify({ items }) } } }),
+        body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify({ items, shopColors }) } } }),
       });
     } else {
       const gist = await gh("/gists", {
@@ -333,7 +366,7 @@ async function syncNow() {
         body: JSON.stringify({
           description: "Home Pantry data",
           public: false,
-          files: { [GIST_FILE]: { content: JSON.stringify({ items }) } },
+          files: { [GIST_FILE]: { content: JSON.stringify({ items, shopColors }) } },
         }),
       });
       settings.gistId = gist.id;
