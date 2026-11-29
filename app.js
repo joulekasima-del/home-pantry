@@ -144,11 +144,12 @@ function renderList(need, shop) {
     `<div class="shopgroup">${shopTag(g)}</div>` +
     groups[g].sort((a, b) => a.name.localeCompare(b.name)).map((i) => `
       <div class="card row tinted ${shopClass(g)}">
-        <div class="grow">
+        <div class="grow" data-edit="${i.id}" style="cursor:pointer">
           <div class="name">${esc(i.name)}</div>
           <div class="meta">Buy ${howManyToBuy(i)}${i.unit ? " " + esc(i.unit) : ""}
             ${i.price ? " · " + money(i.price) + " each" : ""} · have ${i.qty}</div>
         </div>
+        <button class="round edit" data-edit="${i.id}" aria-label="Edit ${esc(i.name)}">✎</button>
         <button class="btn small" data-buy="${i.id}">✓ Bought</button>
       </div>`).join("")
   ).join("");
