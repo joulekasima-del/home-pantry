@@ -1,6 +1,6 @@
 // Offline support: the app opens instantly from the phone's cache (even with no internet),
 // and quietly downloads any newer version in the background for next time.
-const CACHE = "pantry-v6";
+const CACHE = "pantry-v7";
 const SHELL = ["./", "index.html", "app.js", "manifest.json", "icon.svg",
   "fonts/Hollerbrush-Black.woff2", "fonts/Fridgenote-Regular.woff2", "fonts/Jotwell-Regular.woff2"];
 

@@ -18,7 +18,7 @@ function save(key, value) {
 }
 
 let items = load(STORE_KEY, []);           // includes soft-deleted items (deleted: true) so sync can merge deletes
-let settings = load(SETTINGS_KEY, { apiKey: "", ghToken: "", gistId: "", currency: "" });
+let settings = load(SETTINGS_KEY, { ghToken: "", gistId: "", currency: "" });
 
 const live = () => items.filter((i) => !i.deleted);
 const needsBuying = (i) => i.onList || i.qty < i.min;
@@ -255,7 +255,7 @@ $("bCancel").onclick = () => $("buyDlg").close();
 
 // ---------- clicks ----------
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-buy],[data-inc],[data-dec],[data-edit],[data-toggle],[data-tab],[data-q]");
+  const t = e.target.closest("[data-buy],[data-inc],[data-dec],[data-edit],[data-toggle],[data-tab]");
   if (!t) return;
   const d = t.dataset;
   const find = (id) => items.find((x) => x.id === id);
@@ -265,14 +265,12 @@ document.addEventListener("click", (e) => {
   else if (d.dec) { const i = find(d.dec); if (i.qty > 0) upsert({ ...i, qty: i.qty - 1 }); }
   else if (d.toggle) { const i = find(d.toggle); upsert({ ...i, onList: !i.onList }); }
   else if (d.tab) showTab(d.tab);
-  else if (d.q) { $("aiInput").value = d.q; askClaude(); }
 });
 
 function showTab(name) {
   document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
-  for (const s of ["list", "home", "ai", "settings"]) $("tab-" + s).classList.toggle("hidden", s !== name);
-  $("addBtn").classList.toggle("hidden", name === "ai" || name === "settings");
-  if (name === "ai") updateAiHint();
+  for (const s of ["list", "home", "settings"]) $("tab-" + s).classList.toggle("hidden", s !== name);
+  $("addBtn").classList.toggle("hidden", name === "settings");
 }
 
 $("addBtn").onclick = () => openItem(null);
@@ -280,7 +278,7 @@ $("search").oninput = () => renderHome(live());
 $("shopFilter").onchange = () => render();
 
 // ---------- settings ----------
-for (const [id, key] of [["apiKey", "apiKey"], ["ghToken", "ghToken"], ["gistId", "gistId"], ["currency", "currency"]]) {
+for (const [id, key] of [["ghToken", "ghToken"], ["gistId", "gistId"], ["currency", "currency"]]) {
   $(id).value = settings[key] || "";
   $(id).addEventListener("change", () => {
     settings[key] = $(id).value.trim();
@@ -390,69 +388,13 @@ $("syncNow").onclick = syncNow;
 // pull changes from other phones when the app comes back to the screen
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
 
-// Offline: everything except Ask Claude and sync keeps working. Changes are saved on the
+// Offline: everything except sync keeps working. Changes are saved on the
 // phone and sent to the shared list as soon as the connection comes back.
 function showOffline() {
   $("syncStatus").textContent = settings.ghToken ? "📴 offline · will sync later" : "📴 offline";
 }
 window.addEventListener("offline", showOffline);
 window.addEventListener("online", () => { $("syncStatus").textContent = ""; syncNow(); });
-
-// ---------- Claude ----------
-function updateAiHint() {
-  $("aiKeyHint").textContent = settings.apiKey
-    ? "Claude can see your items, stock, prices, shops and buying history."
-    : "Add your Anthropic API key in ⚙︎ Settings to use this.";
-}
-
-let Anthropic = null;
-async function askClaude() {
-  const question = $("aiInput").value.trim();
-  if (!question) return;
-  if (!settings.apiKey) { showTab("settings"); $("apiKey").focus(); toast("Add your API key first"); return; }
-  if (!navigator.onLine) { toast("Ask Claude needs internet. Everything else works offline."); return; }
-
-  $("aiOut").classList.remove("hidden");
-  $("aiAnswer").textContent = "Thinking…";
-  $("aiSend").disabled = true;
-  try {
-    if (!Anthropic) Anthropic = (await import("https://esm.sh/@anthropic-ai/sdk@1.10.0")).default;
-    const client = new Anthropic({ apiKey: settings.apiKey, dangerouslyAllowBrowser: true });
-
-    const pantry = live().map(({ name, qty, min, price, shop, unit, onList, history }) =>
-      ({ name, at_home: qty, keep_at_least: min, price, shop, unit, on_list: onList, recent_purchases: (history || []).slice(-10) }));
-
-    const response = await client.beta.messages.create({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      output_config: { effort: "low" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: "You help a family manage their groceries and home stock. Answer briefly and practically, in plain text " +
-        "with short lists (no markdown tables). Reply in the language the user writes in. " +
-        `Today is ${new Date().toDateString()}. Currency symbol: ${settings.currency || "not set"}.`,
-      messages: [{
-        role: "user",
-        content: `My household items (JSON):\n${JSON.stringify(pantry)}\n\nQuestion: ${question}`,
-      }],
-    });
-
-    if (response.stop_reason === "refusal") {
-      $("aiAnswer").textContent = "Claude couldn't answer that one. Try asking another way.";
-    } else {
-      $("aiAnswer").textContent = response.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
-    }
-  } catch (err) {
-    const status = err?.status;
-    $("aiAnswer").textContent =
-      status === 401 ? "That API key didn't work. Check it in ⚙︎ Settings." :
-      status === 429 ? "Too many requests right now. Try again in a minute." :
-      "Something went wrong: " + (err?.message || err);
-  } finally {
-    $("aiSend").disabled = false;
-  }
-}
-$("aiSend").onclick = askClaude;
 
 // ---------- start ----------
 render();

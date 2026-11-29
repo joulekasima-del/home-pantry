@@ -132,7 +132,6 @@
   <nav>
     <button data-tab="list" class="on">Shopping <span class="badge" id="needCount"></span></button>
     <button data-tab="home">At home</button>
-    <button data-tab="ai">Ask Claude</button>
     <button data-tab="settings" aria-label="Settings">⚙︎</button>
   </nav>
 </header>
@@ -155,33 +154,8 @@
     <div id="homeItems"></div>
   </section>
 
-  <!-- ASK CLAUDE -->
-  <section id="tab-ai" class="hidden">
-    <div class="card">
-      <div class="hint" id="aiKeyHint"></div>
-      <div class="chips">
-        <button class="btn ghost small" data-q="What should I buy this week? Group it by shop and give an estimated total.">🛒 What to buy</button>
-        <button class="btn ghost small" data-q="Suggest 3 simple meals I can cook using mostly what is at home right now.">🍳 Meal ideas</button>
-        <button class="btn ghost small" data-q="Look at my prices and shops. Where could I save money?">💰 Save money</button>
-        <button class="btn ghost small" data-q="Based on how often I buy things, which 'keep at least' numbers should I change?">📈 Tune my stock</button>
-      </div>
-      <textarea id="aiInput" rows="3" placeholder="Ask anything about your groceries…"></textarea>
-      <div class="actions"><button class="btn" id="aiSend">Ask</button></div>
-    </div>
-    <div class="card hidden" id="aiOut"><div class="answer" id="aiAnswer"></div></div>
-  </section>
-
   <!-- SETTINGS -->
   <section id="tab-settings" class="hidden">
-    <div class="card">
-      <details open>
-        <summary>🤖 Connect Claude</summary>
-        <p class="hint">Paste an API key from console.anthropic.com. It is saved only on this device and sent only to Anthropic.
-          Use a key with a low spending limit, since anyone using this phone can use it.</p>
-        <label for="apiKey">Anthropic API key</label>
-        <input id="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…">
-      </details>
-    </div>
     <div class="card">
       <details open>
         <summary>👪 Share with the household (GitHub sync)</summary>
