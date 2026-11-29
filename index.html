@@ -9,7 +9,24 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="fonts/Fridgenote-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* Fonts by Curiouser Type */
+  @font-face { font-family: "Hollerbrush"; font-weight: 900; font-display: swap; src: url("fonts/Hollerbrush-Black.woff2") format("woff2"); }
+  @font-face { font-family: "Fridgenote"; font-weight: 400; font-display: swap; src: url("fonts/Fridgenote-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "Jotwell"; font-weight: 400; font-display: swap; src: url("fonts/Jotwell-Regular.woff2") format("woff2"); }
+  :root {
+    --font-title: "Hollerbrush", -apple-system, sans-serif;
+    --font-item: "Fridgenote", -apple-system, sans-serif;
+    --font-label: "Jotwell", -apple-system, sans-serif;
+  }
+  h1 { font-family: var(--font-title); font-weight: 900; letter-spacing: .01em; }
+  h1 .sync { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: 0; }
+  dialog h2 { font-family: var(--font-title); font-weight: 900; font-size: 22px; }
+  .card .name { font-family: var(--font-item); font-weight: 400; font-size: 22px; line-height: 1.15; }
+  body .shop { font-family: var(--font-label); font-weight: 400; letter-spacing: .04em; font-size: 17px; }
+  body .shopgroup .shop { font-size: 21px; }
+  body .meta .shop { font-size: 16px; }
   :root {
     --bg: #f6f5f1; --card: #ffffff; --ink: #1d2320; --muted: #6b736e; --line: #e4e2db;
     --accent: #2f7d4f; --accent-ink: #ffffff; --warn: #c2571a; --warn-bg: #fdf0e7; --ok-bg: #eaf4ee;
