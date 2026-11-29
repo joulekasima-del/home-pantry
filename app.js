@@ -288,6 +288,7 @@ function scheduleSync() {
   syncTimer = setTimeout(syncNow, 1500);
 }
 async function syncNow() {
+  if (!navigator.onLine) { showOffline(); return; }
   if (!settings.ghToken || syncing) return;
   syncing = true;
   $("syncStatus").textContent = "syncing…";
@@ -323,7 +324,8 @@ async function syncNow() {
     render();
     $("syncStatus").textContent = "✓ synced " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   } catch (err) {
-    $("syncStatus").textContent = "⚠ sync failed";
+    if (!navigator.onLine) showOffline();
+    else $("syncStatus").textContent = "⚠ sync failed";
     console.error(err);
   } finally {
     syncing = false;
@@ -332,6 +334,14 @@ async function syncNow() {
 $("syncNow").onclick = syncNow;
 // pull changes from other phones when the app comes back to the screen
 document.addEventListener("visibilitychange", () => { if (!document.hidden) syncNow(); });
+
+// Offline: everything except Ask Claude and sync keeps working. Changes are saved on the
+// phone and sent to the shared list as soon as the connection comes back.
+function showOffline() {
+  $("syncStatus").textContent = settings.ghToken ? "📴 offline · will sync later" : "📴 offline";
+}
+window.addEventListener("offline", showOffline);
+window.addEventListener("online", () => { $("syncStatus").textContent = ""; syncNow(); });
 
 // ---------- Claude ----------
 function updateAiHint() {
@@ -345,6 +355,7 @@ async function askClaude() {
   const question = $("aiInput").value.trim();
   if (!question) return;
   if (!settings.apiKey) { showTab("settings"); $("apiKey").focus(); toast("Add your API key first"); return; }
+  if (!navigator.onLine) { toast("Ask Claude needs internet. Everything else works offline."); return; }
 
   $("aiOut").classList.remove("hidden");
   $("aiAnswer").textContent = "Thinking…";
@@ -392,3 +403,5 @@ $("aiSend").onclick = askClaude;
 render();
 syncNow();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+// Ask the browser not to clear this app's saved data when the phone is low on space.
+navigator.storage?.persist?.().catch(() => {});

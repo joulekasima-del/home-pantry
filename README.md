@@ -6,7 +6,7 @@ A simple grocery list + home stock app for the household.
 - **Shopping** – items automatically appear when you have fewer than "keep at least". Grouped by shop, with an estimated total. Tap **✓ Bought**, enter how many → they're added to your home stock.
 - **Ask Claude** – meal ideas from what's at home, what to buy, where to save money (needs your own Anthropic API key).
 - **Share with the household** – syncs through a private GitHub Gist, so every phone sees the same list.
-- Works offline and can be installed on your phone's home screen.
+- **Works offline** – once opened, the app runs with no internet (e.g. in the shop). Changes are saved on the phone and sync to the household list when you are back online. Only Ask Claude needs internet.
 
 ## Deploy (GitHub Pages)
 1. Push these files to a GitHub repo.
