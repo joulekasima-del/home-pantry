@@ -9,8 +9,9 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
 
+// Other apps share this web address, so only clear this app's own old caches.
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("pantry-") && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
